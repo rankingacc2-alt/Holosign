@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HoloSign — BSL Fingerspelling Translator</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0f0f13;
+      --surface: #1a1a24;
+      --surface2: #22223a;
+      --accent: #7c6bff;
+      --accent2: #a78bfa;
+      --accent-glow: rgba(124,107,255,0.25);
+      --text: #f0effe;
+      --muted: #8b8ba7;
+      --border: rgba(124,107,255,0.2);
+      --card-bg: #16161f;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      top: -30%; left: -10%;
+      width: 60%; height: 60%;
+      background: radial-gradient(ellipse, rgba(124,107,255,0.12) 0%, transparent 70%);
+      pointer-events: none; z-index: 0;
+    }
+    body::after {
+      content: '';
+      position: fixed;
+      bottom: -20%; right: -10%;
+      width: 50%; height: 50%;
+      background: radial-gradient(ellipse, rgba(167,139,250,0.08) 0%, transparent 70%);
+      pointer-events: none; z-index: 0;
+    }
+
+    nav {
+      position: sticky; top: 0; z-index: 100;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 18px 48px;
+      background: rgba(15,15,19,0.9);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border);
+    }
+    .logo {
+      display: flex; align-items: center; gap: 12px;
+      font-weight: 800; font-size: 1.7rem; letter-spacing: -0.02em;
+    }
+    .logo-icon {
+      width: 48px; height: 48px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      border-radius: 13px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.5rem;
+      box-shadow: 0 0 18px var(--accent-glow);
+    }
+    .logo span { color: var(--accent2); }
+    .nav-pill {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 16px;
+      font-size: 0.8rem; color: var(--accent2); font-weight: 500;
+    }
+
+    .hero {
+      position: relative; z-index: 1;
+      text-align: center;
+      padding: 72px 24px 48px;
+    }
+    .hero-badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: rgba(124,107,255,0.12);
+      border: 1px solid var(--border);
+      border-radius: 999px; padding: 6px 16px;
+      font-size: 0.78rem; color: var(--accent2); font-weight: 500;
+      margin-bottom: 24px;
+    }
+    .hero h1 {
+      font-size: clamp(2rem,5vw,3.5rem);
+      font-weight: 800; letter-spacing: -0.03em; line-height: 1.1;
+      margin-bottom: 16px;
+    }
+    .hero h1 span {
+      background: linear-gradient(135deg, var(--accent), var(--accent2), #e879f9);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    }
+    .hero p { color: var(--muted); font-size: 1.1rem; max-width: 500px; margin: 0 auto; line-height: 1.6; }
+
+    .translator {
+      position: relative; z-index: 1;
+      max-width: 900px; margin: 0 auto 80px; padding: 0 24px;
+    }
+
+    .input-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px; padding: 28px; margin-bottom: 24px;
+      box-shadow: 0 0 40px rgba(124,107,255,0.08);
+    }
+    .card-label {
+      display: flex; align-items: center; gap: 8px;
+      font-size: 0.8rem; font-weight: 600; color: var(--muted);
+      text-transform: uppercase; letter-spacing: 0.1em;
+      margin-bottom: 14px;
+    }
+    .dot { width: 7px; height: 7px; border-radius: 50%; }
+    .dot-purple { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+    .dot-cyan { background: #22d3ee; box-shadow: 0 0 8px #22d3ee; }
+
+    .input-row { display: flex; gap: 12px; align-items: flex-end; }
+
+    textarea {
+      flex: 1;
+      background: var(--card-bg);
+      border: 1.5px solid var(--border);
+      border-radius: 14px; padding: 16px 18px;
+      color: var(--text);
+      font-family: 'Inter', sans-serif; font-size: 1rem;
+      resize: none; height: 100px;
+      transition: border-color 0.2s, box-shadow 0.2s; outline: none;
+    }
+    textarea::placeholder { color: var(--muted); }
+    textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-glow);
+    }
+
+    .btn-group { display: flex; flex-direction: column; gap: 8px; }
+    .btn {
+      padding: 13px 26px; border-radius: 12px;
+      font-family: 'Inter', sans-serif; font-size: 0.9rem; font-weight: 600;
+      cursor: pointer; transition: all 0.18s; border: none; white-space: nowrap;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), #6d28d9);
+      color: #fff; box-shadow: 0 4px 20px rgba(124,107,255,0.4);
+    }
+    .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 28px rgba(124,107,255,0.55); }
+    .btn-primary:active { transform: translateY(0); }
+    .btn-secondary {
+      background: var(--card-bg); color: var(--muted);
+      border: 1px solid var(--border);
+    }
+    .btn-secondary:hover { color: var(--text); border-color: var(--accent2); }
+
+    .output-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px; padding: 28px;
+      min-height: 220px;
+      box-shadow: 0 0 40px rgba(124,107,255,0.06);
+    }
+    .output-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 20px;
+    }
+    .char-count { font-size: 0.8rem; color: var(--muted); }
+
+    .signs-flex {
+      display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-start;
+    }
+
+    .sign-card {
+      display: flex; flex-direction: column; align-items: center; gap: 6px;
+    }
+    .sign-img-box {
+      width: 80px; height: 80px;
+      border-radius: 14px; overflow: hidden;
+      background: var(--card-bg);
+      border: 1.5px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+      position: relative;
+      animation: popIn 0.25s ease both;
+    }
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.85) translateY(6px); }
+      to   { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .sign-img-box img {
+      width: 100%; height: 100%; object-fit: contain;
+      padding: 0;
+      background: #fff;
+      transform: scale(1.15);
+    }
+    .letter-tile {
+      width: 100%; height: 100%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 2rem; font-weight: 800;
+      background: linear-gradient(135deg, #1e1e2e, #2a2a40);
+      color: var(--accent2);
+    }
+    .sign-lbl {
+      font-size: 0.7rem; font-weight: 700;
+      color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em;
+    }
+    .sign-orig {
+      font-size: 0.95rem; font-weight: 700;
+      color: var(--accent2);
+      line-height: 1.1; margin-top: -2px;
+    }
+
+    .word-sep {
+      width: 1.5px; height: 80px;
+      background: var(--border); border-radius: 2px;
+      align-self: flex-start;
+    }
+
+    .empty-state {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      min-height: 120px; gap: 10px; color: var(--muted);
+    }
+    .empty-icon { font-size: 2.5rem; opacity: 0.35; }
+    .empty-state p { font-size: 0.95rem; }
+
+    .reference {
+      position: relative; z-index: 1;
+      max-width: 900px; margin: 0 auto 80px; padding: 0 24px;
+    }
+    .section-header {
+      display: flex; align-items: center; gap: 14px; margin-bottom: 20px;
+    }
+    .section-title { font-size: 1.15rem; font-weight: 700; white-space: nowrap; }
+    .section-line { flex: 1; height: 1px; background: var(--border); }
+
+    .alpha-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(68px, 1fr));
+      gap: 10px;
+    }
+    .alpha-card {
+      display: flex; flex-direction: column; align-items: center; gap: 5px;
+      cursor: pointer; transition: transform 0.15s;
+    }
+    .alpha-card:hover { transform: translateY(-3px); }
+    .alpha-img-box {
+      width: 64px; height: 64px;
+      border-radius: 12px; overflow: hidden;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .alpha-img-box img { width: 100%; height: 100%; object-fit: contain; padding: 0; background: #fff; transform: scale(1.15); }
+    .alpha-tile {
+      width: 100%; height: 100%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.6rem; font-weight: 800;
+      background: linear-gradient(135deg, #1e1e2e, #2a2a40);
+      color: var(--accent2);
+    }
+    .alpha-lbl { font-size: 0.7rem; font-weight: 700; color: var(--accent2); }
+
+    footer {
+      position: relative; z-index: 1; text-align: center;
+      padding: 32px 24px; border-top: 1px solid var(--border);
+      color: var(--muted); font-size: 0.85rem; line-height: 1.7;
+    }
+
+    @media (max-width: 600px) {
+      nav { padding: 14px 20px; }
+      .input-row { flex-direction: column; }
+      .btn-group { flex-direction: row; }
+    }
+  </style>
+</head>
+<body>
+
+<nav>
+  <div class="logo">
+    <div class="logo-icon">🤟</div><span class="logo-text">Holo<span>Sign</span></span>
+  </div>
+  <div class="nav-pill">BSL Fingerspelling</div>
+</nav>
+
+<section class="hero">
+  <div class="hero-badge">✦ Any Language → BSL · Auto-Detect · Hologram-Ready</div>
+  <h1>Type it. <span>Sign it.</span><br>Project it.</h1>
+  <p>Type in <strong>any language</strong> — HoloSign auto-detects it, romanizes it, and spells it out in BSL hand signs. Built to power tomorrow's holographic signing.</p>
+</section>
+
+<div class="translator">
+
+  <div class="input-card">
+    <div class="card-label"><div class="dot dot-purple"></div> Your Message</div>
+    <div class="input-row">
+      <textarea id="txtInput" placeholder="Type something here and press Translate..."></textarea>
+      <div class="btn-group">
+        <button class="btn btn-secondary" id="btnClear">Clear</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="output-card">
+    <div class="output-header">
+      <div class="card-label"><div class="dot dot-cyan"></div> Sign Language Output</div>
+      <div class="char-count" id="charCount"></div>
+    </div>
+    <div id="outputArea">
+      <div class="empty-state">
+        <div class="empty-icon">👐</div>
+        <p>Your signs will appear here</p>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="reference">
+  <div class="section-header">
+    <div class="section-title">BSL Alphabet Reference</div>
+    <div class="section-line"></div>
+  </div>
+  <div class="alpha-grid" id="alphaGrid"></div>
+</div>
+
+<footer>
+  HoloSign uses British Sign Language (BSL) fingerspelling — the two-handed alphabet used by the Deaf community in the UK.<br>
+  <span style="font-size:0.78rem">Images: Wikimedia Commons (public domain) · Roadmap: holographic 3D signing</span>
+</footer>
+
+<script>
+  // Wikimedia Commons ASL fingerspelling images (public domain, hotlink allowed)
+  // URL pattern: https://upload.wikimedia.org/wikipedia/commons/thumb/[a]/[ab]/Sign_language_[X].svg/200px-Sign_language_[X].svg.png
+  const IMG = {
+    a: 'https://upload.wikimedia.org/wikipedia/commons/thumb/f/f7/BSL_letter_A.svg/250px-BSL_letter_A.svg.png',
+    b: 'https://upload.wikimedia.org/wikipedia/commons/thumb/b/b0/BSL_letter_B.svg/250px-BSL_letter_B.svg.png',
+    c: 'https://upload.wikimedia.org/wikipedia/commons/thumb/e/ec/BSL_letter_C.svg/250px-BSL_letter_C.svg.png',
+    d: 'https://upload.wikimedia.org/wikipedia/commons/thumb/4/45/BSL_letter_D.svg/250px-BSL_letter_D.svg.png',
+    e: 'https://upload.wikimedia.org/wikipedia/commons/thumb/e/eb/BSL_letter_E.svg/250px-BSL_letter_E.svg.png',
+    f: 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/1e/BSL_letter_F.svg/250px-BSL_letter_F.svg.png',
+    g: 'https://upload.wikimedia.org/wikipedia/commons/thumb/7/76/BSL_letter_G.svg/250px-BSL_letter_G.svg.png',
+    h: 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a0/BSL_letter_H.svg/250px-BSL_letter_H.svg.png',
+    i: 'https://upload.wikimedia.org/wikipedia/commons/thumb/d/da/BSL_letter_I.svg/250px-BSL_letter_I.svg.png',
+    j: 'https://upload.wikimedia.org/wikipedia/commons/thumb/9/9d/BSL_letter_J.svg/250px-BSL_letter_J.svg.png',
+    k: 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/1f/BSL_letter_K.svg/250px-BSL_letter_K.svg.png',
+    l: 'https://upload.wikimedia.org/wikipedia/commons/thumb/7/73/BSL_letter_L.svg/250px-BSL_letter_L.svg.png',
+    m: 'https://upload.wikimedia.org/wikipedia/commons/thumb/4/41/BSL_letter_M.svg/250px-BSL_letter_M.svg.png',
+    n: 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a9/BSL_letter_N.svg/250px-BSL_letter_N.svg.png',
+    o: 'https://upload.wikimedia.org/wikipedia/commons/thumb/f/f3/BSL_letter_O.svg/250px-BSL_letter_O.svg.png',
+    p: 'https://upload.wikimedia.org/wikipedia/commons/thumb/d/d2/BSL_letter_P.svg/250px-BSL_letter_P.svg.png',
+    q: 'https://upload.wikimedia.org/wikipedia/commons/thumb/d/d1/BSL_letter_Q.svg/250px-BSL_letter_Q.svg.png',
+    r: 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/35/BSL_letter_R.svg/250px-BSL_letter_R.svg.png',
+    s: 'https://upload.wikimedia.org/wikipedia/commons/thumb/4/41/BSL_letter_S.svg/250px-BSL_letter_S.svg.png',
+    t: 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/21/BSL_letter_T.svg/250px-BSL_letter_T.svg.png',
+    u: 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/2b/BSL_letter_U.svg/250px-BSL_letter_U.svg.png',
+    v: 'https://upload.wikimedia.org/wikipedia/commons/thumb/4/4d/BSL_letter_V.svg/250px-BSL_letter_V.svg.png',
+    w: 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/8b/BSL_letter_W.svg/250px-BSL_letter_W.svg.png',
+    x: 'https://upload.wikimedia.org/wikipedia/commons/thumb/9/98/BSL_letter_X.svg/250px-BSL_letter_X.svg.png',
+    y: 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/ac/BSL_letter_Y.svg/250px-BSL_letter_Y.svg.png',
+    z: 'https://upload.wikimedia.org/wikipedia/commons/thumb/f/f1/BSL_letter_Z.svg/250px-BSL_letter_Z.svg.png',
+  };
+
+  function makeImgBox(char, size) {
+    const box = document.createElement('div');
+    box.className = 'sign-img-box';
+    if (size === 'sm') { box.style.width = '64px'; box.style.height = '64px'; }
+
+    const url = IMG[char];
+    if (url) {
+      const img = document.createElement('img');
+      img.alt = 'ASL ' + char.toUpperCase();
+      img.src = url;
+      img.onerror = function() {
+        this.remove();
+        const t = document.createElement('div');
+        t.className = 'letter-tile';
+        if (size === 'sm') t.style.fontSize = '1.4rem';
+        t.textContent = char.toUpperCase();
+        box.appendChild(t);
+      };
+      box.appendChild(img);
+    } else {
+      const t = document.createElement('div');
+      t.className = 'letter-tile';
+      if (size === 'sm') t.style.fontSize = '1.4rem';
+      t.textContent = char.toUpperCase();
+      box.appendChild(t);
+    }
+    return box;
+  }
+
+  /* =========================================================
+     MULTI-LANGUAGE TRANSLITERATION ENGINE
+     BSL fingerspells with the Latin alphabet, so any language
+     is first romanized, then each Latin letter is signed.
+     ========================================================= */
+
+  // Greek
+  const T_GREEK = {
+    'α':'a','β':'v','γ':'g','δ':'d','ε':'e','ζ':'z','η':'i','θ':'th','ι':'i',
+    'κ':'k','λ':'l','μ':'m','ν':'n','ξ':'x','ο':'o','π':'p','ρ':'r','σ':'s','ς':'s',
+    'τ':'t','υ':'y','φ':'f','χ':'ch','ψ':'ps','ω':'o',
+    'ά':'a','έ':'e','ή':'i','ί':'i','ό':'o','ύ':'y','ώ':'o','ϊ':'i','ϋ':'y'
+  };
+  // Cyrillic (Russian)
+  const T_CYR = {
+    'а':'a','б':'b','в':'v','г':'g','д':'d','е':'e','ё':'yo','ж':'zh','з':'z','и':'i',
+    'й':'y','к':'k','л':'l','м':'m','н':'n','о':'o','п':'p','р':'r','с':'s','т':'t',
+    'у':'u','ф':'f','х':'kh','ц':'ts','ч':'ch','ш':'sh','щ':'shch','ъ':'','ы':'y','ь':'',
+    'э':'e','ю':'yu','я':'ya','і':'i','ї':'yi','є':'ye','ґ':'g'
+  };
+  // Hebrew
+  const T_HEB = {
+    'א':'a','ב':'b','ג':'g','ד':'d','ה':'h','ו':'v','ז':'z','ח':'ch','ט':'t','י':'y',
+    'כ':'k','ך':'k','ל':'l','מ':'m','ם':'m','נ':'n','ן':'n','ס':'s','ע':'a','פ':'p',
+    'ף':'f','צ':'ts','ץ':'ts','ק':'k','ר':'r','ש':'sh','ת':'t'
+  };
+  // Arabic
+  const T_AR = {
+    'ا':'a','ب':'b','ت':'t','ث':'th','ج':'j','ح':'h','خ':'kh','د':'d','ذ':'dh','ر':'r',
+    'ز':'z','س':'s','ش':'sh','ص':'s','ض':'d','ط':'t','ظ':'z','ع':'a','غ':'gh','ف':'f',
+    'ق':'q','ك':'k','ل':'l','م':'m','ن':'n','ه':'h','و':'w','ي':'y','ء':'','ة':'h','ى':'a',
+    'أ':'a','إ':'i','آ':'a','ؤ':'w','ئ':'y'
+  };
+  // Devanagari (Hindi)
+  const T_DEV = {
+    'अ':'a','आ':'aa','इ':'i','ई':'ee','उ':'u','ऊ':'oo','ए':'e','ऐ':'ai','ओ':'o','औ':'au','ऋ':'ri',
+    'क':'ka','ख':'kha','ग':'ga','घ':'gha','ङ':'nga','च':'cha','छ':'chha','ज':'ja','झ':'jha','ञ':'nya',
+    'ट':'ta','ठ':'tha','ड':'da','ढ':'dha','ण':'na','त':'ta','थ':'tha','द':'da','ध':'dha','न':'na',
+    'प':'pa','फ':'pha','ब':'ba','भ':'bha','म':'ma','य':'ya','र':'ra','ल':'la','व':'va',
+    'श':'sha','ष':'sha','स':'sa','ह':'ha',
+    'ा':'aa','ि':'i','ी':'ee','ु':'u','ू':'oo','े':'e','ै':'ai','ो':'o','ौ':'au','ं':'n','ँ':'n','ः':'h','्':''
+  };
+  // Japanese Hiragana (Katakana derived by +0x60 offset)
+  const T_HIRA = {
+    'あ':'a','い':'i','う':'u','え':'e','お':'o',
+    'か':'ka','き':'ki','く':'ku','け':'ke','こ':'ko',
+    'が':'ga','ぎ':'gi','ぐ':'gu','げ':'ge','ご':'go',
+    'さ':'sa','し':'shi','す':'su','せ':'se','そ':'so',
+    'ざ':'za','じ':'ji','ず':'zu','ぜ':'ze','ぞ':'zo',
+    'た':'ta','ち':'chi','つ':'tsu','て':'te','と':'to',
+    'だ':'da','ぢ':'ji','づ':'zu','で':'de','ど':'do',
+    'な':'na','に':'ni','ぬ':'nu','ね':'ne','の':'no',
+    'は':'ha','ひ':'hi','ふ':'fu','へ':'he','ほ':'ho',
+    'ば':'ba','び':'bi','ぶ':'bu','べ':'be','ぼ':'bo',
+    'ぱ':'pa','ぴ':'pi','ぷ':'pu','ぺ':'pe','ぽ':'po',
+    'ま':'ma','み':'mi','む':'mu','め':'me','も':'mo',
+    'や':'ya','ゆ':'yu','よ':'yo',
+    'ら':'ra','り':'ri','る':'ru','れ':'re','ろ':'ro',
+    'わ':'wa','を':'wo','ん':'n',
+    'ぁ':'a','ぃ':'i','ぅ':'u','ぇ':'e','ぉ':'o','ゃ':'ya','ゅ':'yu','ょ':'yo','っ':'','ー':''
+  };
+  // Build Katakana from Hiragana
+  const T_KATA = {};
+  Object.keys(T_HIRA).forEach(function(h){
+    const code = h.charCodeAt(0);
+    if (code >= 0x3041 && code <= 0x3096) {
+      T_KATA[String.fromCharCode(code + 0x60)] = T_HIRA[h];
+    }
+  });
+  T_KATA['ー'] = '';
+
+  // Merge all single-char maps
+  const TRANSLIT = Object.assign({}, T_GREEK, T_CYR, T_HEB, T_AR, T_DEV, T_HIRA, T_KATA);
+
+  // Korean Hangul — algorithmic decomposition (Revised Romanization)
+  const HANGUL_L = ['g','kk','n','d','tt','r','m','b','pp','s','ss','','j','jj','ch','k','t','p','h'];
+  const HANGUL_V = ['a','ae','ya','yae','eo','e','yeo','ye','o','wa','wae','oe','yo','u','wo','we','wi','yu','eu','ui','i'];
+  const HANGUL_T = ['','g','kk',' gs','n','nj','nh','d','l','lg','lm','lb','ls','lt','lp','lh','m','b','bs','s','ss','ng','j','ch','k','t','p','h'];
+  function romanizeHangul(ch) {
+    const code = ch.charCodeAt(0);
+    if (code < 0xAC00 || code > 0xD7A3) return null;
+    const s = code - 0xAC00;
+    const l = Math.floor(s / 588);
+    const v = Math.floor((s % 588) / 28);
+    const t = s % 28;
+    return (HANGUL_L[l] + HANGUL_V[v] + HANGUL_T[t]).replace(/\s/g,'');
+  }
+
+  // Romanize a single source character -> { roman, orig } or null
+  function romanizeChar(ch) {
+    if (/[a-zA-Z]/.test(ch)) return { roman: ch.toLowerCase(), orig: null };
+    const hang = romanizeHangul(ch);
+    if (hang !== null) return { roman: hang, orig: ch };
+    if (TRANSLIT.hasOwnProperty(ch)) return { roman: TRANSLIT[ch], orig: ch };
+    // strip accents (é -> e, ñ -> n, ü -> u ...) for Latin-based languages
+    const stripped = ch.normalize('NFD').replace(/[̀-ͯ]/g, '');
+    if (/^[a-zA-Z]$/.test(stripped)) return { roman: stripped.toLowerCase(), orig: null };
+    return null;
+  }
+
+  // Detect the dominant script / language
+  function detectLang(text) {
+    if (/[가-힣]/.test(text)) return { name: 'Korean', flag: '🇰🇷' };
+    if (/[぀-ヿ]/.test(text)) return { name: 'Japanese', flag: '🇯🇵' };
+    if (/[Ѐ-ӿ]/.test(text)) return { name: 'Russian / Cyrillic', flag: '🇷🇺' };
+    if (/[Ͱ-Ͽ]/.test(text)) return { name: 'Greek', flag: '🇬🇷' };
+    if (/[֐-׿]/.test(text)) return { name: 'Hebrew', flag: '🇮🇱' };
+    if (/[؀-ۿ]/.test(text)) return { name: 'Arabic', flag: '🇸🇦' };
+    if (/[ऀ-ॿ]/.test(text)) return { name: 'Hindi', flag: '🇮🇳' };
+    if (/[一-鿿]/.test(text)) return { name: 'Chinese (not fingerspellable)', flag: '🇨🇳' };
+    if (/[à-öø-ÿÀ-ÖØ-Þ]/.test(text)) return { name: 'Latin-based', flag: '🌍' };
+    return { name: 'English', flag: '🇬🇧' };
+  }
+
+  function buildSignCard(letter, origChar, animIndex) {
+    const card = document.createElement('div');
+    card.className = 'sign-card';
+
+    const box = makeImgBox(letter);
+    box.style.animationDelay = (animIndex * 40) + 'ms';
+
+    const lbl = document.createElement('div');
+    lbl.className = 'sign-lbl';
+    lbl.textContent = letter.toUpperCase();
+    card.appendChild(box);
+    card.appendChild(lbl);
+
+    if (origChar) {
+      const o = document.createElement('div');
+      o.className = 'sign-orig';
+      o.textContent = origChar;
+      card.appendChild(o);
+    }
+    return card;
+  }
+
+  function doTranslate() {
+    const raw = document.getElementById('txtInput').value;
+    const output = document.getElementById('outputArea');
+    const charCount = document.getElementById('charCount');
+
+    if (!raw.trim()) {
+      output.innerHTML = '<div class="empty-state"><div class="empty-icon">👐</div><p>Type in any language — it auto-detects!</p></div>';
+      charCount.textContent = '';
+      return;
+    }
+
+    output.innerHTML = '';
+    const flex = document.createElement('div');
+    flex.className = 'signs-flex';
+    output.appendChild(flex);
+
+    let signCount = 0, animIndex = 0, skipped = 0;
+
+    Array.from(raw).forEach(function(ch) {
+      if (ch === ' ' || ch === '\n' || ch === '\t') {
+        const sep = document.createElement('div');
+        sep.className = 'word-sep';
+        flex.appendChild(sep);
+        return;
+      }
+
+      const r = romanizeChar(ch);
+      if (!r) { if (!/[\s.,!?]/.test(ch)) skipped++; return; }
+
+      const letters = r.roman.split('');
+      letters.forEach(function(lt, idx) {
+        if (!/[a-z]/.test(lt)) return;
+        const showOrig = (r.orig && idx === 0) ? r.orig : null;
+        flex.appendChild(buildSignCard(lt, showOrig, animIndex++));
+        signCount++;
+      });
+    });
+
+    charCount.textContent = signCount + ' sign' + (signCount !== 1 ? 's' : '');
+  }
+
+  function doClear() {
+    document.getElementById('txtInput').value = '';
+    document.getElementById('outputArea').innerHTML = '<div class="empty-state"><div class="empty-icon">👐</div><p>Your signs will appear here</p></div>';
+    document.getElementById('charCount').textContent = '';
+    document.getElementById('txtInput').focus();
+  }
+
+  document.getElementById('btnClear').addEventListener('click', doClear);
+  document.getElementById('txtInput').addEventListener('keydown', function(e) {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); doTranslate(); }
+  });
+  // Auto-translate as you type
+  document.getElementById('txtInput').addEventListener('input', doTranslate);
+
+  // Build alphabet reference
+  (function buildAlpha() {
+    const grid = document.getElementById('alphaGrid');
+    'abcdefghijklmnopqrstuvwxyz'.split('').forEach(function(l) {
+      const card = document.createElement('div');
+      card.className = 'alpha-card';
+      card.title = 'Add ' + l.toUpperCase() + ' to your message';
+      card.addEventListener('click', function() {
+        var box = document.getElementById('txtInput');
+        box.value += l;
+        doTranslate();
+      });
+
+      const box = document.createElement('div');
+      box.className = 'alpha-img-box';
+
+      const url = IMG[l];
+      if (url) {
+        const img = document.createElement('img');
+        img.alt = 'ASL ' + l.toUpperCase();
+        img.src = url;
+        img.loading = 'lazy';
+        img.onerror = function() {
+          this.remove();
+          const t = document.createElement('div');
+          t.className = 'alpha-tile';
+          t.textContent = l.toUpperCase();
+          box.appendChild(t);
+        };
+        box.appendChild(img);
+      } else {
+        const t = document.createElement('div');
+        t.className = 'alpha-tile';
+        t.textContent = l.toUpperCase();
+        box.appendChild(t);
+      }
+
+      const lbl = document.createElement('div');
+      lbl.className = 'alpha-lbl';
+      lbl.textContent = l.toUpperCase();
+
+      card.appendChild(box);
+      card.appendChild(lbl);
+      grid.appendChild(card);
+    });
+  })();
+</script>
+</body>
+</html>
